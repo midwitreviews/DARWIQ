@@ -1,6 +1,6 @@
-This was a personal project of mine that I had Claude rewrite. I was originally using selenium to find the input box of the website and pasting the input in there, but Claude found the JSON endpoint that the box actually sends to, which was a great improvement. I also had it create its own estimation of the site's algorithm, and a much nicer HTML user interface.
----
-The DARWIQ Manifesto
+This was a personal project of mine that I had Claude rewrite. I was originally using selenium to find the input box of the website and pasting the input in there, but Claude found the JSON endpoint that the box actually sends to, which was a great improvement. I also had it create its own estimation of the site's algorithm, and a much nicer HTML user interface. The most interesting part of this project to me is that we can optimize for the site's algorithm without actually knowing anything about how it works, just how highly it scores the output.
+
+# The DARWIQ Manifesto
 
 Evolution is a fascinating natural process where reproducing organisms will become optimally fit for an environment over time, without any deliberate intention of doing so at all. Even really stupid environments.
 
@@ -15,7 +15,8 @@ That's better.
 We plateaued at ~182. We can observe some of the phrases and words the algorithm found smart: "exploit", "graph generated", "offload optimization", and so on. The more times these happened to be sliced in, the better fit it was - regardless of grammatical correctness, or the passage even making any sense at all. It also seems like we've had total "IQ" extinction, with the acronym being completely obliterated from the gene pool - despite being littered all over my original post.
 
 The approach I'm using can fall victim to local maximums, where the the entire population can cut off a passage that could later be used to optimize further and have no way of recreating it. Theoretically if I made the crossover algorithm slice by letter rather than word, we could spontaneously "mutate" valid words - albeit, very rarely. Even that, however, is susceptible to the extinction of any letter - which could prevent certain words from ever being spelled again. A better algorithm would introduce novel populations at plateaus to stop the evolutionary process from stagnating.
----
+
+
 # D.A.R.W.I.Q.
 
 A genetic algorithm that breeds text passages toward a higher "IQ" as estimated by
