@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D.A.R.W.I.Q. — Passage Optimizer</title>
+<meta name="description" content="Paste a passage. Watch evolution make it dramatically smarter and dramatically worse.">
+<style>
+  :root {
+    --bg: #f6f4ee; --card: #ffffff; --ink: #1d2230; --muted: #666d80;
+    --line: #e1ddd0; --accent: #6d3df5; --accent2: #ff4fa3; --good: #12a36b;
+    --bar-bg: #ece8dc; --link: #4f6df0; --word: #6d3df5; --code: #f1eefc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141c; --card: #1b1e29; --ink: #eceef6; --muted: #98a0b8;
+      --line: #2c3040; --accent: #9b7bff; --accent2: #ff6db4; --good: #3ddc97;
+      --bar-bg: #262a3a; --link: #9db4ff; --word: #b9a4ff; --code: #232739;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { margin: 0; font-size: clamp(28px, 6vw, 44px); letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .tag { color: var(--muted); margin: 6px 0 24px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  textarea {
+    width: 100%; min-height: 180px; resize: vertical; padding: 12px;
+    font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  textarea:focus-visible, button:focus-visible, select:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .grow { flex: 1; }
+  .count { color: var(--muted); font-size: 14px; }
+  .count.bad { color: #d6336c; }
+  button, select {
+    font: inherit; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); padding: 9px 14px; cursor: pointer;
+  }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: 0; font-weight: 700; padding: 11px 20px;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .status { font-size: 20px; font-weight: 700; min-height: 32px; }
+  .status .emoji { display: inline-block; animation: wob 1s infinite ease-in-out; }
+  @keyframes wob { 50% { transform: rotate(-12deg) scale(1.2); } }
+  .bar { height: 22px; background: var(--bar-bg); border-radius: 99px; overflow: hidden; margin: 12px 0 6px; }
+  .fill {
+    height: 100%; width: 0%; border-radius: 99px; transition: width .15s linear;
+    background: repeating-linear-gradient(45deg, var(--accent) 0 14px, var(--accent2) 14px 28px);
+    background-size: 40px 40px; animation: slide 1s linear infinite;
+  }
+  .done .fill { animation: none; background: var(--good); }
+  @keyframes slide { to { background-position: 40px 0; } }
+  .barmeta { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat small { color: var(--muted); }
+  .bump { animation: bump .5s; }
+  @keyframes bump { 30% { transform: scale(1.25); color: var(--good); } }
+  canvas { width: 100%; height: 150px; display: block; }
+  .log {
+    list-style: none; margin: 10px 0 0; padding: 0; font: 13px/1.6 ui-monospace, Menlo, Consolas, monospace;
+    color: var(--muted); max-height: 110px; overflow: hidden;
+  }
+  .log li:first-child { color: var(--ink); }
+  .passage {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; max-height: 280px; overflow: auto; word-wrap: break-word; font-size: 15px;
+  }
+  .passage mark { background: none; color: var(--word); font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+  h2 { font-size: 15px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .big { text-align: center; padding: 6px 0 14px; }
+  .big .num { font-size: 64px; font-weight: 800; line-height: 1; color: var(--good); font-variant-numeric: tabular-nums; }
+  .big p { margin: 6px 0 0; color: var(--muted); }
+  .hidden { display: none; }
+  a { color: var(--link); }
+  .estimate { margin-top: 10px; font-size: 18px; }
+  .estimate b { font-size: 30px; font-variant-numeric: tabular-nums; color: var(--accent); margin: 0 6px; }
+  .estimate small { color: var(--muted); }
+  .estimate.busy b { opacity: .35; }
+  .notice { border-left: 6px solid var(--accent2); }
+  .notice.live { border-left-color: var(--good); }
+  pre { background: var(--code); border-radius: 10px; padding: 12px; overflow-x: auto; margin: 10px 0; }
+  code { font: 14px ui-monospace, Menlo, Consolas, monospace; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
+  @media (prefers-reduced-motion: reduce) {
+    .fill, .status .emoji, .bump { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>D.A.R.W.I.Q.<span>.</span></h1>
+  <p class="tag">Paste a passage. Evolution will make it <em>measurably smarter</em> and <em>unmeasurably worse</em>.</p>
+
+  <div class="card notice" id="modeNotice">
+    <b id="modeTitle">Heads up: this is a pretend IQ.</b>
+    <span id="modeText">This site runs entirely in your browser and is <u>not</u> connected to writingtoiq.com.
+    I tested the real site and copied its rules (only distinct words count, so repeating words does nothing, and it needs at least 30 distinct words), but I could not work out how it values individual words. The numbers here are a rough guess, typically off by 25 points or more.
+    The real thing is a Python program you can run yourself, see below.</span>
+  </div>
+
+  <section class="card" id="inputCard">
+    <label for="text"><b>Your passage</b> (at least 50 words)</label>
+    <textarea id="text" maxlength="3500" placeholder="Paste something you wrote. Preferably something you're proud of. We'll fix that."></textarea>
+    <div class="estimate" id="estimate" aria-live="polite"><span id="estLabel">Estimated score</span> <b id="estValue">–</b> <small id="estNote"></small></div>
+    <div class="row">
+      <span class="count" id="count">0 words</span>
+      <span class="grow"></span>
+      <button id="sample" type="button">Surprise me with a sample</button>
+      <label class="count" for="gens">Rounds of evolution</label>
+      <select id="gens">
+        <option value="30">30 (quick nap)</option>
+        <option value="60" selected>60 (standard brain)</option>
+        <option value="120">120 (galaxy brain)</option>
+      </select>
+      <button id="go" class="primary" type="button" disabled>Make it smarter</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="runCard" aria-live="polite">
+    <div class="status"><span class="emoji" id="emoji">🧠</span> <span id="status">Booting up…</span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barWrap"><div class="fill" id="fill"></div></div>
+    <div class="barmeta"><span id="barLeft">Generation 0</span><span id="barRight">0%</span></div>
+
+    <div class="stats">
+      <div class="stat"><b id="sIq">–</b><small>"IQ" of best passage</small></div>
+      <div class="stat"><b id="sGain">+0</b><small>Smartness gained</small></div>
+      <div class="stat"><b id="sAvg">–</b><small>Population average</small></div>
+      <div class="stat"><b id="sGen">0</b><small>Generation</small></div>
+    </div>
+
+    <canvas id="chart" aria-label="Chart of best and average IQ over generations"></canvas>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <section class="card hidden" id="resultCard">
+    <div class="big">
+      <div class="num" id="finalIq">0</div>
+      <p id="verdict"></p>
+    </div>
+    <div class="cols">
+      <div><h2>Before</h2><div class="passage" id="before"></div></div>
+      <div><h2>After (optimized)</h2><div class="passage" id="after"></div></div>
+    </div>
+    <div class="row">
+      <button id="copy" type="button">Copy the genius</button>
+      <button id="again" type="button">Evolve it some more</button>
+      <button id="reset" type="button">Start over</button>
+    </div>
+  </section>
+
+  <section class="card" id="installCard">
+    <h2>Want the real scores from writingtoiq.com?</h2>
+    <p>Run the program on your own computer. It sends each passage to the real site and shows the same page, but with real numbers. You need <a href="https://www.python.org/downloads/">Python 3.9+</a> and <a href="https://git-scm.com/downloads">git</a>.</p>
+    <pre><code>git clone https://github.com/midwitreviews/darwiq.git
+cd darwiq
+pip install -r requirements.txt
+python server.py</code></pre>
+    <p>Then open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a>. The page switches to "live mode" by itself.
+    Real scoring is slow (about one request per second, and every round scores around ten passages), so expect 5 to 20 rounds to take a few minutes.
+    Be kind to the site, it is someone's silly little website.</p>
+    <p>Prefer the command line? <code>python darwiq.py sample_passages.csv -g 5</code> does the same thing from a CSV file (see the README).</p>
+  </section>
+
+  <footer>
+    Not a real IQ test, in any mode. In the hosted version nothing leaves your browser.
+    Based on the <a href="https://github.com/midwitreviews/darwiq">D.A.R.W.I.Q.</a> genetic algorithm.
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+/* ---------- genetics (browser port of genetics.py / OfflineScorer) ---------- */
+const MIN_WORDS = 50, MAX_CHARS = 3500, POP = 12, ELITE = 2;
+
+const wordsOf = t => t.match(/[A-Za-z']+/g) || [];
+const splitWs = t => t.split(/\s+/).filter(Boolean);
+
+/* Stand-in score. Keep COMMON_WORDS identical to scorers.py (a unit test checks). */
+const COMMON_WORDS = new Set("a able about above after again all already also always am an and another any anyone are aren't around as at away back be because been before being between big bit both but by came can cannot come could couldn't day dear did didn't do does doesn't don't done down each end even ever every everyone everything felt few find first for found from gave get give go goes going gone good got great had hadn't half hand has hasn't have haven't he he'd he'll he's head heard help her here him his home how i i'd i'll i'm i've if in into is isn't it it's its just keep kind know last left less let let's life like little long look lot love made make man many may me men might more most much must my name need never new next night no not nothing now of off often old on once one only or other our out over own part people place put quite rather really right room run said same saw say see seem seemed seen set she she'd she'll she's should shouldn't side since so some someone something sometimes soon still such sure take tell than that that's the their them then there there's these they they'd they'll they're they've thing things think this those though thought three through thus time to together told too took try turn two under until up upon us use used very wait walk want was wasn't way we we'd we'll we're we've well went were weren't what when where which while who whole why will with woman won't work world would wouldn't year yes yet you you'd you'll you're you've your".split(" "));
+const isCollegiate = w => w.length >= 6 && !COMMON_WORDS.has(w) && !COMMON_WORDS.has(w.replace(/s+$/, ""));
+
+function score(text) {
+  const tokens = text.toLowerCase().match(/[a-z']+/g) || [];
+  if (tokens.length < MIN_WORDS) return 0;
+  const w = new Set(tokens);
+  if (w.size < 30) return 0;              // site rejects text with too few distinct words
+  let c = 0; w.forEach(x => { if (isCollegiate(x)) c++; });
+  return Math.max(40, Math.min(200, Math.round(105 + 55 * c / w.size)));
+}
+
+const rnd = n => Math.floor(Math.random() * n);
+function twoSorted(n) {           // two distinct indices in [0, n], sorted
+  let a = rnd(n + 1), b = rnd(n + 1);
+  while (b === a) b = rnd(n + 1);
+  return a < b ? [a, b] : [b, a];
+}
+
+function crossover(a, b) {
+  const wa = splitWs(a), wb = splitWs(b);
+  if (wa.length < 2 || wb.length < 2) return b;
+  const [i, j] = twoSorted(wa.length), [k, l] = twoSorted(wb.length);
+  let text = [...wb.slice(0, k), ...wa.slice(i, j), ...wb.slice(l)].join(" ");
+  if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS).replace(/\s+\S*$/, "");
+  return text;
+}
+
+function tournament(scored, size = 3) {
+  let best = null;
+  for (let n = 0; n < size; n++) {
+    const c = scored[rnd(scored.length)];
+    if (!best || c.iq > best.iq) best = c;
+  }
+  return best.text;
+}
+
+function breed(scored) {
+  const next = scored.slice(0, ELITE).map(s => s.text);
+  while (next.length < scored.length) {
+    const mom = tournament(scored), dad = tournament(scored);
+    let child = dad;
+    for (let t = 0; t < 10; t++) {
+      const c = crossover(mom, dad);
+      if (wordsOf(c).length >= MIN_WORDS) { child = c; break; }
+    }
+    next.push(child);
+  }
+  return next;
+}
+
+let live = false;                 // true when served by server.py (real writingtoiq.com scores)
+const cache = new Map();
+async function scoreAsync(text) {
+  if (!live) return score(text);
+  if (cache.has(text)) return cache.get(text);
+  const r = await fetch("api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+  if (!r.ok) throw new Error("score request failed");
+  const iq = (await r.json()).iq;
+  cache.set(text, iq);
+  return iq;
+}
+async function evaluate(pop, onEach) {
+  const out = [];
+  for (let i = 0; i < pop.length; i++) {
+    if (onEach) onEach(i, pop.length);
+    out.push({ text: pop[i], iq: await scoreAsync(pop[i]) });
+  }
+  return out.sort((a, b) => b.iq - a.iq);
+}
+
+/* ---------- funny status lines ---------- */
+const PHASES = [
+  ["🥱", ["Warming up the neurons…", "Stretching the vocabulary…", "Consulting a very small committee…", "Loading intelligence (0.3 MB)…"]],
+  ["🧠", ["Getting smarter…", "Reticulating thoughts…", "Removing unnecessary meaning…", "Replacing nouns with bigger nouns…", "Teaching the commas to retire…"]],
+  ["🤓", ["Still getting smarter…", "Deleting anything that sounds like a human wrote it…", "Cross-breeding sentences. Nobody asked them.", "Optimizing for vibes the algorithm can smell…", "Grammar has left the chat…"]],
+  ["🚀", ["Approaching peak genius…", "Your passage is now legally a thesis…", "Words are getting longer. So are the meetings.", "Sacrificing coherence for IQ points…", "Almost smart enough to be confusing…"]],
+  ["😎", ["Final polish. Nobody will understand this. Perfect.", "Wrapping up your intellectual property…", "Signing the Nobel paperwork…"]]
+];
+const EUREKA = ["Eureka! Got smarter", "A thought has occurred!", "Big brain moment", "Genius spike", "New record, who dis"];
+const PLATEAU = ["Plateau detected. Doing yoga.", "No progress. Reading a book titled 'Words'.", "Brain is buffering…", "Population is staring at the ceiling."];
+const pick = a => a[rnd(a.length)];
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const SAMPLES = [
+  "I think evolution is an amazing phenomenon, and one that we can exploit to offload optimization work to nature in some cases. For example, there is a silly website that will let you paste in any bit of text, and from that, it will estimate the writer's intelligence using some stupid algorithm they have cooked up. I do not have access to this algorithm, but what I can do is paste in as many different passages as I would like, and record the number it spits back out at me. So naturally, I put in this explanation and use a basic genetic crossover algorithm to paste the words around in a bunch of different random ways.",
+  "Honestly, I think people overcomplicate cooking. You get some good olive oil, a decent pan, and a few fresh ingredients, and you let the heat do most of the work. Do not poke the food every five seconds. Salt it early, taste it often, and if you burn something, just laugh and order a pizza. Nobody ever became a better cook by being afraid of dinner. The best meals I have ever made were accidents, usually involving leftover rice, a lonely egg, and a dangerous amount of garlic.",
+  "The old lighthouse keeper climbed the spiral staircase every evening, counting each iron step out of habit rather than necessity. At the top, the great lamp waited like a patient animal. He polished its lenses, wound the clockwork, and watched the sea darken, thinking that his whole life had been a long argument with the weather, one he had never quite lost and never quite won. Below him the waves kept their own counsel, and the gulls kept theirs."
+];
+
+const text = $("text"), go = $("go"), count = $("count");
+let bestEver = null, original = "", running = false, timer = null, history = [], runToken = 0;
+
+function updateCount() {
+  const n = wordsOf(text.value).length;
+  count.textContent = n + (n === 1 ? " word" : " words") + (n < MIN_WORDS ? ` (need ${MIN_WORDS - n} more)` : "");
+  count.classList.toggle("bad", n < MIN_WORDS && n > 0);
+  go.disabled = running || n < MIN_WORDS;
+}
+let estTimer = null, estSeq = 0;
+function updateEstimate() {
+  clearTimeout(estTimer);
+  const t = text.value.trim(), n = wordsOf(t).length, el = $("estimate");
+  $("estLabel").textContent = live ? "writingtoiq.com says:" : "Estimated score:";
+  if (n < MIN_WORDS) { $("estValue").textContent = "–"; $("estNote").textContent = ""; el.classList.remove("busy"); return; }
+  const show = (iq, reason) => {
+    $("estValue").textContent = iq || "–";
+    $("estNote").textContent = iq ? "" : ({ "too short": "(site: text too short)", "repetitive": "(site: not enough data)" }[reason] || "(site: rejected it)");
+    el.classList.remove("busy");
+  };
+  if (!live) { const iq = score(t); return show(iq, iq ? "" : "repetitive"); }
+  el.classList.add("busy");
+  const seq = ++estSeq;
+  estTimer = setTimeout(async () => {
+    try {
+      const r = await fetch("api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
+      const j = await r.json();
+      if (seq === estSeq) show(j.iq, j.reason);
+    } catch { if (seq === estSeq) { $("estValue").textContent = "–"; $("estNote").textContent = "(couldn't reach the site)"; el.classList.remove("busy"); } }
+  }, 700);
+}
+text.addEventListener("input", () => { updateCount(); updateEstimate(); });
+$("sample").onclick = () => { text.value = pick(SAMPLES); updateCount(); updateEstimate(); };
+
+function esc(s) { return s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+/* Highlight the long "power words" the scorer is greedy for. */
+function render(t) {
+  return t.split(/(\s+)/).map(tok => {
+    const len = (tok.match(/[A-Za-z']/g) || []).length;
+    return len >= 7 ? `<mark>${esc(tok)}</mark>` : esc(tok);
+  }).join("");
+}
+
+function logLine(msg) {
+  const li = document.createElement("li");
+  li.textContent = "> " + msg;
+  const log = $("log");
+  log.prepend(li);
+  while (log.children.length > 5) log.lastChild.remove();
+}
+
+function bump(el) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+
+function drawChart() {
+  const c = $("chart"), dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement);
+  g.clearRect(0, 0, w, h);
+  if (history.length < 2) return;
+  const all = history.flatMap(p => [p.best, p.avg]);
+  const lo = Math.min(...all) - 2, hi = Math.max(...all) + 2;
+  const x = i => 8 + (i / (history.length - 1)) * (w - 16);
+  const y = v => h - 8 - ((v - lo) / (hi - lo || 1)) * (h - 16);
+  g.strokeStyle = cs.getPropertyValue("--line"); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(8, h - 8); g.lineTo(w - 8, h - 8); g.stroke();
+  for (const [key, color] of [["avg", cs.getPropertyValue("--muted")], ["best", cs.getPropertyValue("--accent")]]) {
+    g.strokeStyle = color.trim(); g.lineWidth = key === "best" ? 3 : 2; g.lineJoin = "round";
+    g.beginPath();
+    history.forEach((p, i) => i ? g.lineTo(x(i), y(p[key])) : g.moveTo(x(i), y(p[key])));
+    g.stroke();
+  }
+  g.fillStyle = cs.getPropertyValue("--muted"); g.font = "12px system-ui";
+  g.fillText("best (purple) vs average (grey)", 10, 14);
+}
+
+function setProgress(gen, total) {
+  const pct = Math.round(gen / total * 100);
+  $("fill").style.width = pct + "%";
+  $("barWrap").setAttribute("aria-valuenow", pct);
+  $("barLeft").textContent = `Generation ${gen} of ${total}`;
+  $("barRight").textContent = pct + "%";
+}
+
+async function start(startText) {
+  clearTimeout(timer);
+  const token = ++runToken;
+  running = true; updateCount();
+  original = startText;
+  const total = +$("gens").value;
+  $("inputCard").classList.add("hidden");
+  $("resultCard").classList.add("hidden");
+  $("runCard").classList.remove("hidden", "done");
+  $("log").innerHTML = "";
+  history = [];
+
+  let pop = [original];
+  while (pop.length < POP) pop.push(crossover(original, original));
+
+  setProgress(0, total);
+  $("status").textContent = live ? "Asking writingtoiq.com what it thinks of you…" : "Measuring your starting brain…";
+  const slow = (i, n) => { if (live) $("barLeft").textContent = `Generation ${gen} of ${total} · asking the site about passage ${i + 1} of ${n}`; };
+  let gen = 0;
+  let scored;
+  try {
+    scored = await evaluate(pop, slow);
+  } catch (e) { return fail(); }
+  if (token !== runToken) return;
+  const baseline = Math.max(...scored.filter(x => x.text === original).map(x => x.iq), 0);
+  bestEver = scored[0];
+  let stale = 0, lastPhase = -1, lastMsg = 0;
+  logLine(`Baseline "IQ": ${baseline || "disqualified (too repetitive?)"}. Hoo boy.`);
+
+  async function tick() {
+    if (token !== runToken) return;
+    gen++;
+    pop = breed(scored);
+    try { scored = await evaluate(pop, slow); } catch (e) { return fail(); }
+    if (token !== runToken) return;
+    const avgs = scored.filter(s => s.iq > 0);
+    const avg = avgs.length ? avgs.reduce((s, x) => s + x.iq, 0) / avgs.length : 0;
+    let improved = false;
+    if (scored[0].iq > bestEver.iq) {
+      improved = true; stale = 0;
+      logLine(`${pick(EUREKA)} (+${scored[0].iq - bestEver.iq}) → ${scored[0].iq}`);
+      bestEver = scored[0];
+    } else stale++;
+    history.push({ best: bestEver.iq, avg });
+
+    const phase = Math.min(PHASES.length - 1, Math.floor(gen / total * PHASES.length));
+    const now = Date.now();
+    if (phase !== lastPhase || now - lastMsg > 1100 || (stale === 8)) {
+      const [emoji, msgs] = PHASES[phase];
+      const msg = stale === 8 ? pick(PLATEAU) : pick(msgs);
+      $("emoji").textContent = stale === 8 ? "🧘" : emoji;
+      $("status").textContent = msg;
+      if (phase !== lastPhase || stale === 8) logLine(msg);
+      lastPhase = phase; lastMsg = now;
+    }
+
+    $("sIq").textContent = bestEver.iq;
+    $("sGain").textContent = "+" + Math.max(0, bestEver.iq - baseline);
+    $("sAvg").textContent = Math.round(avg);
+    $("sGen").textContent = gen;
+    if (improved) { bump($("sIq")); bump($("sGain")); }
+    setProgress(gen, total);
+    drawChart();
+
+    if (gen < total) timer = setTimeout(tick, 120);
+    else finish(baseline);
+  }
+  $("sIq").textContent = bestEver.iq || "–";
+  timer = setTimeout(tick, 400);
+}
+
+function fail() {
+  running = false;
+  $("emoji").textContent = "💥";
+  $("status").textContent = "The scoring site did not answer. Check that server.py is still running, then try again.";
+  $("runCard").classList.add("done");
+  updateCount();
+}
+
+function finish(baseline) {
+  running = false;
+  $("runCard").classList.add("done");
+  $("emoji").textContent = "🎓";
+  $("status").textContent = "Done! You are now (technically) a genius.";
+  const best = bestEver;
+  $("finalIq").textContent = best.iq;
+  const gain = best.iq - baseline;
+  $("verdict").textContent = gain > 0
+    ? `Gained ${gain} ${live ? "real" : "pretend"} "IQ" points. Lost approximately all meaning.`
+    : "Already peak genius. We changed nothing and charged you nothing.";
+  $("before").innerHTML = render(original);
+  $("after").innerHTML = render(best.text);
+  $("resultCard").classList.remove("hidden");
+  $("resultCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  updateCount();
+}
+
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(bestEver.text); $("copy").textContent = "Copied! Smarter already."; }
+  catch { $("copy").textContent = "Select it manually, sorry"; }
+  setTimeout(() => $("copy").textContent = "Copy the genius", 2000);
+};
+$("again").onclick = () => start(bestEver.text);
+$("reset").onclick = () => {
+  runToken++; clearTimeout(timer); running = false;
+  $("resultCard").classList.add("hidden"); $("runCard").classList.add("hidden");
+  $("inputCard").classList.remove("hidden"); updateCount(); updateEstimate();
+};
+$("go").onclick = () => start(text.value.trim());
+window.addEventListener("resize", () => history.length && drawChart());
+updateCount();
+updateEstimate();
+
+(async function detectMode() {
+  try {
+    const r = await fetch("api/ping", { cache: "no-store" });
+    if (!r.ok) return;
+    live = !!(await r.json()).live;
+  } catch { return; }
+  if (!live) return;
+  $("modeNotice").classList.add("live");
+  $("modeTitle").textContent = "Live mode: real scores from writingtoiq.com.";
+  $("modeText").textContent = "Each passage is sent to writingtoiq.com through the program running on your computer. It is slower, because the site is asked politely and one passage at a time.";
+  $("installCard").classList.add("hidden");
+  updateEstimate();
+  $("gens").innerHTML = '<option value="5">5 (quick)</option><option value="10" selected>10 (patient)</option><option value="20">20 (go make tea)</option>';
+})();
+</script>
+</body>
+</html>

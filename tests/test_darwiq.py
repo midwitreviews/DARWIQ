@@ -49,6 +49,13 @@ class Genetics(unittest.TestCase):
             self.assertGreaterEqual(scored[0][1], best)
             best = scored[0][1]
 
+    def test_browser_word_list_matches_python(self):
+        import re
+        from scorers import COMMON_WORDS
+        html = open(os.path.join(os.path.dirname(SAMPLE), "docs", "index.html"), encoding="utf-8").read()
+        js_words = set(re.search(r'COMMON_WORDS = new Set\("([^"]*)"', html).group(1).split(" "))
+        self.assertEqual(js_words, set(COMMON_WORDS))
+
 
 if __name__ == "__main__":
     unittest.main()

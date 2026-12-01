@@ -45,7 +45,27 @@ One passage per row, first column, with an optional `passage` header. Quote pass
 that contain commas (the csv module does this for you). Each passage needs at least
 50 words and at most 3500 characters, the limits of the scoring site.
 
-`--offline` uses a crude stand-in score (word length and vocabulary variety) for
+`--offline` uses a rough stand-in score (see "Calibration" below) for
 testing; it is not a real IQ estimate.
 
 Run the tests with `python -m unittest discover tests`.
+
+## Browser version
+
+`docs/index.html` is a single-file web page: paste a passage and watch the progress bar and status
+updates while the genetic algorithm mangles it.
+
+- **Hosted on GitHub Pages** (repo Settings, Pages, deploy from branch, folder `/docs`): runs entirely in
+  the browser with the offline stand-in score. It is *not* connected to writingtoiq.com, and says so on the page.
+- **Locally with real scores:** `python server.py` then open http://127.0.0.1:8000. The same page detects the
+  local server and scores every passage with writingtoiq.com (one request per second, so use 5 to 20 rounds).
+  `python server.py --offline` serves the page with the stand-in scorer. It only listens on localhost.
+
+## Calibration against the real site
+
+`calibration/trials*.csv` holds about 250 passages scored by writingtoiq.com (text, site score, stand-in score).
+What the trials showed:
+
+- Only the set of distinct words matters: word order, repeating words, and repeating the whole passage all leave the score unchanged.
+- Fewer than about 30 distinct words is rejected ("not enough data" or "text too short"). Passages made only of very common words are also rejected, and words the site doesn't know seem to be ignored.
+- Longer words and mid-frequency words scored higher in controlled tests, but a model using word frequency and length fitted to the data did no better than guessing the average (about 28 points of error). The site's per-word values remain unknown, so the stand-in copies the rules but its numbers are only rough. Use `python server.py` for real scores.
