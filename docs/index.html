@@ -89,6 +89,10 @@
   .big p { margin: 6px 0 0; color: var(--muted); }
   .hidden { display: none; }
   a { color: var(--link); }
+  .estimate { margin-top: 10px; font-size: 18px; }
+  .estimate b { font-size: 30px; font-variant-numeric: tabular-nums; color: var(--accent); margin: 0 6px; }
+  .estimate small { color: var(--muted); }
+  .estimate.busy b { opacity: .35; }
   .notice { border-left: 6px solid var(--accent2); }
   .notice.live { border-left-color: var(--good); }
   pre { background: var(--code); border-radius: 10px; padding: 12px; overflow-x: auto; margin: 10px 0; }
@@ -114,6 +118,7 @@
   <section class="card" id="inputCard">
     <label for="text"><b>Your passage</b> (at least 50 words)</label>
     <textarea id="text" maxlength="3500" placeholder="Paste something you wrote. Preferably something you're proud of. We'll fix that."></textarea>
+    <div class="estimate" id="estimate" aria-live="polite"><span id="estLabel">Estimated score</span> <b id="estValue">–</b> <small id="estNote"></small></div>
     <div class="row">
       <span class="count" id="count">0 words</span>
       <span class="grow"></span>
@@ -289,8 +294,30 @@ function updateCount() {
   count.classList.toggle("bad", n < MIN_WORDS && n > 0);
   go.disabled = running || n < MIN_WORDS;
 }
-text.addEventListener("input", updateCount);
-$("sample").onclick = () => { text.value = pick(SAMPLES); updateCount(); };
+let estTimer = null, estSeq = 0;
+function updateEstimate() {
+  clearTimeout(estTimer);
+  const t = text.value.trim(), n = wordsOf(t).length, el = $("estimate");
+  $("estLabel").textContent = live ? "writingtoiq.com says:" : "Estimated score:";
+  if (n < MIN_WORDS) { $("estValue").textContent = "–"; $("estNote").textContent = ""; el.classList.remove("busy"); return; }
+  const show = (iq, reason) => {
+    $("estValue").textContent = iq || "–";
+    $("estNote").textContent = iq ? "" : ({ "too short": "(site: text too short)", "repetitive": "(site: not enough data)" }[reason] || "(site: rejected it)");
+    el.classList.remove("busy");
+  };
+  if (!live) { const iq = score(t); return show(iq, iq ? "" : "repetitive"); }
+  el.classList.add("busy");
+  const seq = ++estSeq;
+  estTimer = setTimeout(async () => {
+    try {
+      const r = await fetch("api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
+      const j = await r.json();
+      if (seq === estSeq) show(j.iq, j.reason);
+    } catch { if (seq === estSeq) { $("estValue").textContent = "–"; $("estNote").textContent = "(couldn't reach the site)"; el.classList.remove("busy"); } }
+  }, 700);
+}
+text.addEventListener("input", () => { updateCount(); updateEstimate(); });
+$("sample").onclick = () => { text.value = pick(SAMPLES); updateCount(); updateEstimate(); };
 
 function esc(s) { return s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 /* Highlight the long "power words" the scorer is greedy for. */
@@ -449,11 +476,12 @@ $("again").onclick = () => start(bestEver.text);
 $("reset").onclick = () => {
   runToken++; clearTimeout(timer); running = false;
   $("resultCard").classList.add("hidden"); $("runCard").classList.add("hidden");
-  $("inputCard").classList.remove("hidden"); updateCount();
+  $("inputCard").classList.remove("hidden"); updateCount(); updateEstimate();
 };
 $("go").onclick = () => start(text.value.trim());
 window.addEventListener("resize", () => history.length && drawChart());
 updateCount();
+updateEstimate();
 
 (async function detectMode() {
   try {
@@ -466,6 +494,7 @@ updateCount();
   $("modeTitle").textContent = "Live mode: real scores from writingtoiq.com.";
   $("modeText").textContent = "Each passage is sent to writingtoiq.com through the program running on your computer. It is slower, because the site is asked politely and one passage at a time.";
   $("installCard").classList.add("hidden");
+  updateEstimate();
   $("gens").innerHTML = '<option value="5">5 (quick)</option><option value="10" selected>10 (patient)</option><option value="20">20 (go make tea)</option>';
 })();
 </script>
