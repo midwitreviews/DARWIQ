@@ -50,9 +50,13 @@ testing; it is not a real IQ estimate.
 
 Run the tests with `python -m unittest discover tests`.
 
-## Browser version (GitHub Pages)
+## Browser version
 
-`docs/index.html` is a single-file, no-build web page: paste a passage, watch the progress bar and
-status updates ("Getting smarter…") while the same genetic algorithm mangles it. It runs entirely in
-the browser using the offline stand-in score, not the real site. To publish: repo **Settings → Pages →
-Deploy from a branch →** your branch, folder `/docs`.
+`docs/index.html` is a single-file web page: paste a passage and watch the progress bar and status
+updates while the genetic algorithm mangles it.
+
+- **Hosted on GitHub Pages** (repo Settings, Pages, deploy from branch, folder `/docs`): runs entirely in
+  the browser with the offline stand-in score. It is *not* connected to writingtoiq.com, and says so on the page.
+- **Locally with real scores:** `python server.py` then open http://127.0.0.1:8000. The same page detects the
+  local server and scores every passage with writingtoiq.com (one request per second, so use 5 to 20 rounds).
+  `python server.py --offline` serves the page with the stand-in scorer. It only listens on localhost.

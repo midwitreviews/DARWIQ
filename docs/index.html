@@ -88,6 +88,10 @@
   .big .num { font-size: 64px; font-weight: 800; line-height: 1; color: var(--good); font-variant-numeric: tabular-nums; }
   .big p { margin: 6px 0 0; color: var(--muted); }
   .hidden { display: none; }
+  .notice { border-left: 6px solid var(--accent2); }
+  .notice.live { border-left-color: var(--good); }
+  pre { background: var(--code); border-radius: 10px; padding: 12px; overflow-x: auto; margin: 10px 0; }
+  code { font: 14px ui-monospace, Menlo, Consolas, monospace; }
   footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
   @media (prefers-reduced-motion: reduce) {
     .fill, .status .emoji, .bump { animation: none; }
@@ -98,6 +102,13 @@
 <main>
   <h1>D.A.R.W.I.Q.<span>.</span></h1>
   <p class="tag">Paste a passage. Evolution will make it <em>measurably smarter</em> and <em>unmeasurably worse</em>.</p>
+
+  <div class="card notice" id="modeNotice">
+    <b id="modeTitle">Heads up: this is a pretend IQ.</b>
+    <span id="modeText">This site runs entirely in your browser and is <u>not</u> connected to writingtoiq.com.
+    It scores passages with my own rough guess at what that site's algorithm likes (long words, lots of different words).
+    The real thing is a Python program you can run yourself, see below.</span>
+  </div>
 
   <section class="card" id="inputCard">
     <label for="text"><b>Your passage</b> (at least 50 words)</label>
@@ -148,9 +159,22 @@
     </div>
   </section>
 
+  <section class="card" id="installCard">
+    <h2>Want the real scores from writingtoiq.com?</h2>
+    <p>Run the program on your own computer. It sends each passage to the real site and shows the same page, but with real numbers. You need <a href="https://www.python.org/downloads/">Python 3.9+</a> and <a href="https://git-scm.com/downloads">git</a>.</p>
+    <pre><code>git clone https://github.com/midwitreviews/darwiq.git
+cd darwiq
+pip install -r requirements.txt
+python server.py</code></pre>
+    <p>Then open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a>. The page switches to "live mode" by itself.
+    Real scoring is slow (about one request per second, and every round scores around ten passages), so expect 5 to 20 rounds to take a few minutes.
+    Be kind to the site, it is someone's silly little website.</p>
+    <p>Prefer the command line? <code>python darwiq.py sample_passages.csv -g 5</code> does the same thing from a CSV file (see the README).</p>
+  </section>
+
   <footer>
-    Not a real IQ test. The "IQ" here is a silly stand-in score (rewards long words and vocabulary variety).
-    Nothing leaves your browser. Based on the <a href="https://github.com/midwitreviews/darwiq">D.A.R.W.I.Q.</a> genetic algorithm.
+    Not a real IQ test, in any mode. In the hosted version nothing leaves your browser.
+    Based on the <a href="https://github.com/midwitreviews/darwiq">D.A.R.W.I.Q.</a> genetic algorithm.
   </footer>
 </main>
 
@@ -211,8 +235,24 @@ function breed(scored) {
   return next;
 }
 
-function evaluate(pop) {
-  return pop.map(text => ({ text, iq: score(text) })).sort((a, b) => b.iq - a.iq);
+let live = false;                 // true when served by server.py (real writingtoiq.com scores)
+const cache = new Map();
+async function scoreAsync(text) {
+  if (!live) return score(text);
+  if (cache.has(text)) return cache.get(text);
+  const r = await fetch("api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+  if (!r.ok) throw new Error("score request failed");
+  const iq = (await r.json()).iq;
+  cache.set(text, iq);
+  return iq;
+}
+async function evaluate(pop, onEach) {
+  const out = [];
+  for (let i = 0; i < pop.length; i++) {
+    if (onEach) onEach(i, pop.length);
+    out.push({ text: pop[i], iq: await scoreAsync(pop[i]) });
+  }
+  return out.sort((a, b) => b.iq - a.iq);
 }
 
 /* ---------- funny status lines ---------- */
@@ -298,7 +338,7 @@ function setProgress(gen, total) {
   $("barRight").textContent = pct + "%";
 }
 
-function start(startText) {
+async function start(startText) {
   clearTimeout(timer);
   const token = ++runToken;
   running = true; updateCount();
@@ -313,18 +353,26 @@ function start(startText) {
   let pop = [original];
   while (pop.length < POP) pop.push(crossover(original, original));
 
-  const baseline = score(original);
-  bestEver = null;
-  let scored = evaluate(pop);
+  setProgress(0, total);
+  $("status").textContent = live ? "Asking writingtoiq.com what it thinks of you…" : "Measuring your starting brain…";
+  const slow = (i, n) => { if (live) $("barLeft").textContent = `Generation ${gen} of ${total} · asking the site about passage ${i + 1} of ${n}`; };
+  let gen = 0;
+  let scored;
+  try {
+    scored = await evaluate(pop, slow);
+  } catch (e) { return fail(); }
+  if (token !== runToken) return;
+  const baseline = Math.max(...scored.filter(x => x.text === original).map(x => x.iq), 0);
   bestEver = scored[0];
-  let gen = 0, stale = 0, lastPhase = -1, lastMsg = 0;
+  let stale = 0, lastPhase = -1, lastMsg = 0;
   logLine(`Baseline "IQ": ${baseline || "disqualified (too repetitive?)"}. Hoo boy.`);
 
-  function tick() {
+  async function tick() {
     if (token !== runToken) return;
     gen++;
     pop = breed(scored);
-    scored = evaluate(pop);
+    try { scored = await evaluate(pop, slow); } catch (e) { return fail(); }
+    if (token !== runToken) return;
     const avgs = scored.filter(s => s.iq > 0);
     const avg = avgs.length ? avgs.reduce((s, x) => s + x.iq, 0) / avgs.length : 0;
     let improved = false;
@@ -357,9 +405,16 @@ function start(startText) {
     if (gen < total) timer = setTimeout(tick, 120);
     else finish(baseline);
   }
-  setProgress(0, total);
-  $("sIq").textContent = baseline || "–";
+  $("sIq").textContent = bestEver.iq || "–";
   timer = setTimeout(tick, 400);
+}
+
+function fail() {
+  running = false;
+  $("emoji").textContent = "💥";
+  $("status").textContent = "The scoring site did not answer. Check that server.py is still running, then try again.";
+  $("runCard").classList.add("done");
+  updateCount();
 }
 
 function finish(baseline) {
@@ -371,7 +426,7 @@ function finish(baseline) {
   $("finalIq").textContent = best.iq;
   const gain = best.iq - baseline;
   $("verdict").textContent = gain > 0
-    ? `Gained ${gain} "IQ" points. Lost approximately all meaning.`
+    ? `Gained ${gain} ${live ? "real" : "pretend"} "IQ" points. Lost approximately all meaning.`
     : "Already peak genius. We changed nothing and charged you nothing.";
   $("before").innerHTML = render(original);
   $("after").innerHTML = render(best.text);
@@ -394,6 +449,20 @@ $("reset").onclick = () => {
 $("go").onclick = () => start(text.value.trim());
 window.addEventListener("resize", () => history.length && drawChart());
 updateCount();
+
+(async function detectMode() {
+  try {
+    const r = await fetch("api/ping", { cache: "no-store" });
+    if (!r.ok) return;
+    live = !!(await r.json()).live;
+  } catch { return; }
+  if (!live) return;
+  $("modeNotice").classList.add("live");
+  $("modeTitle").textContent = "Live mode: real scores from writingtoiq.com.";
+  $("modeText").textContent = "Each passage is sent to writingtoiq.com through the program running on your computer. It is slower, because the site is asked politely and one passage at a time.";
+  $("installCard").classList.add("hidden");
+  $("gens").innerHTML = '<option value="5">5 (quick)</option><option value="10" selected>10 (patient)</option><option value="20">20 (go make tea)</option>';
+})();
 </script>
 </body>
 </html>
