@@ -1,10 +1,10 @@
-*This was a personal project of mine that I had Claude rewrite. The original was a quick and dirty script; this is the cleaned-up version. My original write-up of the idea is below, unedited.*
+This was a personal project of mine that I had Claude rewrite. I was originally using selenium to find the input box of the website and pasting the input in there, but Claude found the JSON endpoint that the box actually sends to, which was a great improvement. I also had it create its own estimation of the site's algorithm, and a much nicer HTML user interface.
 ---
-HUMAN NOTES ON CLAUDE REWRITE: I was originally using selenium to find the input box of the website and pasting the input in there, but Claude found the JSON endpoint that the box actually sends to, which was a great improvement.
----
+The DARWIQ Manifesto
 
-I think evolution is an amazing phenomenon, and one that we can exploit to offload optimization work to nature in some cases. For example, there's a silly website that will let you paste in any bit of text, and from that, it will "estimate the writer's IQ" using some stupid algorithm they've cooked up. I don't have access to this algorithm, but what I can do is paste in as many different passages as I'd like, and record the "IQ" it spits back out at me. So naturally, I retroactively put in this explanation I just wrote, and use a basic genetic crossover algorithm to paste the words around a bunch of different random ways, creating 9 unique passages from the same material. These are all fed into the website and the top 4 based on "IQ" are used as the basis for the next generation. Over generations, this allows me to optimize the passage for "IQ score", even though whatever algorithm they're using to determine that is entirely unknown to me. I'm sure you've noticed that what you've just read is the work of a babbling moron, so let's see how my algorithm can improve it:
+Evolution is a fascinating natural process where reproducing organisms will become optimally fit for an environment over time, without any deliberate intention of doing so at all. Even really stupid environments.
 
+It's an amazing phenomenon, and one that we can exploit to offload optimization work to nature in some cases. For example, there's a silly website that will let you paste in any bit of text, and from that, it will "estimate the writer's IQ" using some stupid algorithm they've cooked up. I don't have access to this algorithm, but what I can do is paste in as many different passages as I'd like, and record the "IQ" it spits back out at me. So naturally, I retroactively put in this explanation I just wrote, and use a basic genetic crossover algorithm to paste the words around a bunch of different random ways, creating 9 unique passages from the same material. These are all fed into the website and the top 4 based on "IQ" are used as the basis for the next generation. Over generations, this allows me to optimize the passage for "IQ score", even though whatever algorithm they're using to determine that is entirely unknown to me. I'm sure you've noticed that what you've just read is the work of a babbling moron, so let's see how my algorithm can improve it:
 
 BEST IN POPULATION -- IQ 182 -- LEN 888 -- GENERATION 48
 
@@ -15,11 +15,7 @@ That's better.
 We plateaued at ~182. We can observe some of the phrases and words the algorithm found smart: "exploit", "graph generated", "offload optimization", and so on. The more times these happened to be sliced in, the better fit it was - regardless of grammatical correctness, or the passage even making any sense at all. It also seems like we've had total "IQ" extinction, with the acronym being completely obliterated from the gene pool - despite being littered all over my original post.
 
 The approach I'm using can fall victim to local maximums, where the the entire population can cut off a passage that could later be used to optimize further and have no way of recreating it. Theoretically if I made the crossover algorithm slice by letter rather than word, we could spontaneously "mutate" valid words - albeit, very rarely. Even that, however, is susceptible to the extinction of any letter - which could prevent certain words from ever being spelled again. A better algorithm would introduce novel populations at plateaus to stop the evolutionary process from stagnating.
-
-In summary, evolution to me is a fascinating natural process where reproducing organisms will become optimally fit for an environment over time, without any deliberate intention of doing so at all. Even really stupid environments.
-
 ---
-
 # D.A.R.W.I.Q.
 
 A genetic algorithm that breeds text passages toward a higher "IQ" as estimated by
