@@ -111,7 +111,7 @@
   <div class="card notice" id="modeNotice">
     <b id="modeTitle">Heads up: this is a pretend IQ.</b>
     <span id="modeText">This site runs entirely in your browser and is <u>not</u> connected to writingtoiq.com.
-    It scores passages with my own rough guess at what that site's algorithm likes (mostly the share of uncommon, longer words). I could not see the real algorithm, so the guess may be wrong.
+    I tested the real site and copied its rules (only distinct words count, so repeating words does nothing, and it needs at least 30 distinct words), but I could not work out how it values individual words. The numbers here are a rough guess, typically off by 25 points or more.
     The real thing is a Python program you can run yourself, see below.</span>
   </div>
 
@@ -198,12 +198,12 @@ const COMMON_WORDS = new Set("a able about above after again all already also al
 const isCollegiate = w => w.length >= 6 && !COMMON_WORDS.has(w) && !COMMON_WORDS.has(w.replace(/s+$/, ""));
 
 function score(text) {
-  const w = text.toLowerCase().match(/[a-z']+/g) || [];
-  if (w.length < MIN_WORDS) return 0;
-  if (new Set(w).size < 20) return 0;
-  const ratio = w.filter(isCollegiate).length / w.length;
-  const avg = w.reduce((n, x) => n + x.length, 0) / w.length;
-  return Math.max(40, Math.min(200, Math.round(60 + 150 * ratio + 6 * (avg - 4))));
+  const tokens = text.toLowerCase().match(/[a-z']+/g) || [];
+  if (tokens.length < MIN_WORDS) return 0;
+  const w = new Set(tokens);
+  if (w.size < 30) return 0;              // site rejects text with too few distinct words
+  let c = 0; w.forEach(x => { if (isCollegiate(x)) c++; });
+  return Math.max(40, Math.min(200, Math.round(105 + 55 * c / w.size)));
 }
 
 const rnd = n => Math.floor(Math.random() * n);
