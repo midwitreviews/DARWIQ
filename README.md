@@ -49,3 +49,10 @@ that contain commas (the csv module does this for you). Each passage needs at le
 testing; it is not a real IQ estimate.
 
 Run the tests with `python -m unittest discover tests`.
+
+## Browser version (GitHub Pages)
+
+`docs/index.html` is a single-file, no-build web page: paste a passage, watch the progress bar and
+status updates ("Getting smarter…") while the same genetic algorithm mangles it. It runs entirely in
+the browser using the offline stand-in score, not the real site. To publish: repo **Settings → Pages →
+Deploy from a branch →** your branch, folder `/docs`.
