@@ -45,7 +45,7 @@ One passage per row, first column, with an optional `passage` header. Quote pass
 that contain commas (the csv module does this for you). Each passage needs at least
 50 words and at most 3500 characters, the limits of the scoring site.
 
-`--offline` uses a crude stand-in score (word length and vocabulary variety) for
+`--offline` uses a guessed stand-in score (share of uncommon longer words, loosely based on the "collegiate word ratio" idea) for
 testing; it is not a real IQ estimate.
 
 Run the tests with `python -m unittest discover tests`.

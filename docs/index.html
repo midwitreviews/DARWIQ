@@ -9,13 +9,13 @@
   :root {
     --bg: #f6f4ee; --card: #ffffff; --ink: #1d2230; --muted: #666d80;
     --line: #e1ddd0; --accent: #6d3df5; --accent2: #ff4fa3; --good: #12a36b;
-    --bar-bg: #ece8dc; --word: #6d3df5; --code: #f1eefc;
+    --bar-bg: #ece8dc; --link: #4f6df0; --word: #6d3df5; --code: #f1eefc;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #12141c; --card: #1b1e29; --ink: #eceef6; --muted: #98a0b8;
       --line: #2c3040; --accent: #9b7bff; --accent2: #ff6db4; --good: #3ddc97;
-      --bar-bg: #262a3a; --word: #b9a4ff; --code: #232739;
+      --bar-bg: #262a3a; --link: #9db4ff; --word: #b9a4ff; --code: #232739;
     }
   }
   * { box-sizing: border-box; }
@@ -88,6 +88,7 @@
   .big .num { font-size: 64px; font-weight: 800; line-height: 1; color: var(--good); font-variant-numeric: tabular-nums; }
   .big p { margin: 6px 0 0; color: var(--muted); }
   .hidden { display: none; }
+  a { color: var(--link); }
   .notice { border-left: 6px solid var(--accent2); }
   .notice.live { border-left-color: var(--good); }
   pre { background: var(--code); border-radius: 10px; padding: 12px; overflow-x: auto; margin: 10px 0; }
@@ -106,7 +107,7 @@
   <div class="card notice" id="modeNotice">
     <b id="modeTitle">Heads up: this is a pretend IQ.</b>
     <span id="modeText">This site runs entirely in your browser and is <u>not</u> connected to writingtoiq.com.
-    It scores passages with my own rough guess at what that site's algorithm likes (long words, lots of different words).
+    It scores passages with my own rough guess at what that site's algorithm likes (mostly the share of uncommon, longer words). I could not see the real algorithm, so the guess may be wrong.
     The real thing is a Python program you can run yourself, see below.</span>
   </div>
 
@@ -187,13 +188,17 @@ const MIN_WORDS = 50, MAX_CHARS = 3500, POP = 12, ELITE = 2;
 const wordsOf = t => t.match(/[A-Za-z']+/g) || [];
 const splitWs = t => t.split(/\s+/).filter(Boolean);
 
+/* Stand-in score. Keep COMMON_WORDS identical to scorers.py (a unit test checks). */
+const COMMON_WORDS = new Set("a able about above after again all already also always am an and another any anyone are aren't around as at away back be because been before being between big bit both but by came can cannot come could couldn't day dear did didn't do does doesn't don't done down each end even ever every everyone everything felt few find first for found from gave get give go goes going gone good got great had hadn't half hand has hasn't have haven't he he'd he'll he's head heard help her here him his home how i i'd i'll i'm i've if in into is isn't it it's its just keep kind know last left less let let's life like little long look lot love made make man many may me men might more most much must my name need never new next night no not nothing now of off often old on once one only or other our out over own part people place put quite rather really right room run said same saw say see seem seemed seen set she she'd she'll she's should shouldn't side since so some someone something sometimes soon still such sure take tell than that that's the their them then there there's these they they'd they'll they're they've thing things think this those though thought three through thus time to together told too took try turn two under until up upon us use used very wait walk want was wasn't way we we'd we'll we're we've well went were weren't what when where which while who whole why will with woman won't work world would wouldn't year yes yet you you'd you'll you're you've your".split(" "));
+const isCollegiate = w => w.length >= 6 && !COMMON_WORDS.has(w) && !COMMON_WORDS.has(w.replace(/s+$/, ""));
+
 function score(text) {
-  const w = wordsOf(text.toLowerCase());
+  const w = text.toLowerCase().match(/[a-z']+/g) || [];
   if (w.length < MIN_WORDS) return 0;
-  const variety = new Set(w).size / w.length;
-  if (variety < 0.2) return 0;
-  const avg = w.reduce((s, x) => s + x.length, 0) / w.length;
-  return Math.round(60 + 12 * avg + 40 * variety);
+  if (new Set(w).size < 20) return 0;
+  const ratio = w.filter(isCollegiate).length / w.length;
+  const avg = w.reduce((n, x) => n + x.length, 0) / w.length;
+  return Math.max(40, Math.min(200, Math.round(60 + 150 * ratio + 6 * (avg - 4))));
 }
 
 const rnd = n => Math.floor(Math.random() * n);
