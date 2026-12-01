@@ -1,4 +1,4 @@
-*This was a personal project of mine that I had Claude rewrite. The original was a quick and dirty script that never quite worked; this is the cleaned-up version. My original write-up of the idea is below, unedited.*
+*This was a personal project of mine that I had Claude rewrite. The original was a quick and dirty script; this is the cleaned-up version. My original write-up of the idea is below, unedited.*
 
 ---
 
@@ -24,7 +24,8 @@ In summary, evolution to me is a fascinating natural process where reproducing o
 A genetic algorithm that breeds text passages toward a higher "IQ" as estimated by
 [writingtoiq.com](https://www.writingtoiq.com). Each generation, passages are scored,
 the best are kept, and the rest are replaced by children made by splicing word runs
-from two parents.
+from two parents. The supposed connection between the input and measured IQ isn't 
+necessarily obvious.
 
 ## Usage
 
