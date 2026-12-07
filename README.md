@@ -1,6 +1,6 @@
 This was a personal project of mine that I had Claude rewrite. I was originally using selenium to find the input box of the website and pasting the input in there, but Claude found the JSON endpoint that the box actually sends to, which was a great improvement. I also had it create its own estimation of the site's algorithm, and a much nicer HTML user interface. The most interesting part of this project to me is that we can optimize for the site's algorithm without actually knowing anything about how it works, just how highly it scores the output.
 
-# The DARWIQ Manifesto
+# Genetic Algorithms
 
 Evolution is a fascinating natural process where reproducing organisms will become optimally fit for an environment over time, without any deliberate intention of doing so at all. Even really stupid environments.
 
